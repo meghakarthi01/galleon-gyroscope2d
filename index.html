@@ -3,26 +3,99 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#071827">
-    <meta name="description" content="G1634 – Galleon Gyroscope">
+    <meta name="theme-color" content="#061522">
+    <meta name="description" content="Set sail for a deep-sea pirate adventure in Galleon Gyroscope.">
     <title>G1634 – Galleon Gyroscope</title>
     <link rel="stylesheet" href="css/game.css">
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
     <main class="game-shell">
-      <header class="game-header">
-        <p class="game-id">G1634</p>
-        <h1>Galleon Gyroscope</h1>
-      </header>
-      <canvas
-        id="game-canvas"
-        aria-label="Galleon Gyroscope game screen"
-        role="img"
-      >
-        Your browser does not support HTML Canvas.
-      </canvas>
-      <p id="game-status" class="game-status" role="status" aria-live="polite"></p>
+      <section class="game-stage" aria-label="Galleon Gyroscope">
+        <canvas id="game-canvas" aria-hidden="true">
+          Your browser does not support HTML Canvas.
+        </canvas>
+        <div class="ocean-grain" aria-hidden="true"></div>
+
+        <section id="main-menu" class="screen menu-screen" aria-labelledby="game-title">
+          <div class="menu-content">
+            <p class="eyebrow"><span aria-hidden="true">✦</span> A DEEP-SEA ADVENTURE <span aria-hidden="true">✦</span></p>
+            <p class="game-id">G1634 <span aria-hidden="true">/</span> THE LOST WATERS</p>
+            <h1 id="game-title">Galleon<br><span>Gyroscope</span></h1>
+            <p class="menu-intro">The tide is turning. A fortune awaits beneath the waves.</p>
+            <nav class="menu-actions" aria-label="Main menu">
+              <button class="menu-button primary-button" id="play-button" type="button">
+                <span aria-hidden="true">⚓</span> Play Game
+              </button>
+              <button class="menu-button" id="instructions-button" type="button">Instructions</button>
+              <button class="menu-button" id="settings-button" type="button">Settings</button>
+              <button class="menu-button exit-button" id="exit-button" type="button">Exit</button>
+            </nav>
+          </div>
+          <p class="edition-mark"><span aria-hidden="true">✦</span> EST. 1634 <span aria-hidden="true">✦</span></p>
+        </section>
+
+        <section id="voyage-screen" class="screen voyage-screen" aria-labelledby="voyage-title" hidden>
+          <div class="voyage-card">
+            <p class="eyebrow">YOUR ADVENTURE BEGINS</p>
+            <h2 id="voyage-title" tabindex="-1">All hands on deck!</h2>
+            <p>The sea is yours to explore. More of the voyage is coming soon.</p>
+            <button class="menu-button primary-button" id="return-button" type="button">Return to Main Menu</button>
+          </div>
+        </section>
+
+        <footer class="stage-footer">
+          <span><span class="status-dot" aria-hidden="true"></span> THE CARIBBEAN SEA</span>
+          <span>NO. 17° 42′ N &nbsp;·&nbsp; 64° 53′ W</span>
+        </footer>
+      </section>
+
+      <dialog class="game-dialog" id="instructions-dialog" aria-labelledby="instructions-title">
+        <form method="dialog" class="dialog-close-form">
+          <button class="icon-button" aria-label="Close instructions" type="submit">×</button>
+        </form>
+        <p class="eyebrow">CAPTAIN'S LOG</p>
+        <h2 id="instructions-title">Instructions</h2>
+        <p class="dialog-lede">Every great voyage starts with a steady hand and a sharp eye.</p>
+        <ul class="instruction-list">
+          <li><span class="instruction-icon" aria-hidden="true">⚓</span><span><strong>Set sail</strong><br>Choose <em>Play Game</em> when you’re ready to embark.</span></li>
+          <li><span class="instruction-icon" aria-hidden="true">◉</span><span><strong>Keep your bearings</strong><br>Explore the ocean and watch for what drifts below.</span></li>
+          <li><span class="instruction-icon" aria-hidden="true">✦</span><span><strong>More to come</strong><br>New challenges and controls will arrive in a future voyage.</span></li>
+        </ul>
+        <form method="dialog"><button class="menu-button primary-button dialog-action" type="submit">Back to the Menu</button></form>
+      </dialog>
+
+      <dialog class="game-dialog" id="settings-dialog" aria-labelledby="settings-title">
+        <form method="dialog" class="dialog-close-form">
+          <button class="icon-button" aria-label="Close settings" type="submit">×</button>
+        </form>
+        <p class="eyebrow">SHIP'S APPOINTMENTS</p>
+        <h2 id="settings-title">Settings</h2>
+        <p class="dialog-lede">Make yourself comfortable aboard.</p>
+        <label class="setting-row" for="reduced-motion">
+          <span><strong>Reduced motion</strong><small>Calm the drifting sea and floating lights.</small></span>
+          <input id="reduced-motion" type="checkbox">
+        </label>
+        <div class="setting-row">
+          <span><strong>Display</strong><small>Expand the voyage to fill your screen.</small></span>
+          <button class="small-button" id="fullscreen-button" type="button">Enter fullscreen</button>
+        </div>
+        <p id="settings-status" class="dialog-status" role="status" aria-live="polite"></p>
+        <form method="dialog"><button class="menu-button primary-button dialog-action" type="submit">Done</button></form>
+      </dialog>
+
+      <dialog class="game-dialog exit-dialog" id="exit-dialog" aria-labelledby="exit-title">
+        <form method="dialog" class="dialog-close-form">
+          <button class="icon-button" aria-label="Close exit message" type="submit">×</button>
+        </form>
+        <p class="eyebrow">FAIR WINDS, CAPTAIN</p>
+        <h2 id="exit-title">Leaving so soon?</h2>
+        <p class="dialog-lede">Your voyage is safe. Close this browser tab whenever you’re ready to go ashore.</p>
+        <button class="menu-button primary-button dialog-action" id="close-tab-button" type="button">Close This Tab</button>
+        <form method="dialog"><button class="text-button" type="submit">Stay a little longer</button></form>
+        <p id="exit-status" class="dialog-status" role="status" aria-live="polite"></p>
+      </dialog>
+      <p id="game-status" class="visually-hidden" role="status" aria-live="polite"></p>
     </main>
   </body>
 </html>
