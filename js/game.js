@@ -1,6 +1,9 @@
 import { GAME_SETTINGS } from "./config.js";
 import { GameLoop } from "./game-loop.js";
 
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+const LEVEL_DURATION_SECONDS = 30;
+
 export class Game {
   constructor(canvas, settings = GAME_SETTINGS) {
     this.canvas = canvas;
@@ -13,23 +16,35 @@ export class Game {
 
     this.elapsedSeconds = 0;
     this.reducedMotion = false;
+    this.keys = new Set();
+    this.voyage = this.createVoyageState();
+    this.onStateChange = () => {};
     this.loop = new GameLoop({
       update: (deltaSeconds) => this.update(deltaSeconds),
       render: () => this.render(),
       maxDeltaSeconds: settings.maxDeltaSeconds,
     });
     this.handleResize = this.resizeCanvas.bind(this);
+    this.handleKeyDown = this.handleKeyDown.bind(this);
+    this.handleKeyUp = this.handleKeyUp.bind(this);
+    this.clearKeys = this.clearKeys.bind(this);
   }
 
   start() {
     this.resizeCanvas();
     window.addEventListener("resize", this.handleResize);
+    window.addEventListener("keydown", this.handleKeyDown);
+    window.addEventListener("keyup", this.handleKeyUp);
+    window.addEventListener("blur", this.clearKeys);
     this.loop.start();
   }
 
   stop() {
     this.loop.stop();
     window.removeEventListener("resize", this.handleResize);
+    window.removeEventListener("keydown", this.handleKeyDown);
+    window.removeEventListener("keyup", this.handleKeyUp);
+    window.removeEventListener("blur", this.clearKeys);
   }
 
   resizeCanvas() {
@@ -43,10 +58,44 @@ export class Game {
     this.context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   }
 
-  update(_deltaSeconds) {
+  update(deltaSeconds) {
     if (!this.reducedMotion) {
-      this.elapsedSeconds += _deltaSeconds;
+      this.elapsedSeconds += deltaSeconds;
     }
+
+    if (!this.voyage.active || this.voyage.paused || this.voyage.finished) {
+      return;
+    }
+
+    const state = this.voyage;
+    state.elapsedSeconds += deltaSeconds;
+
+    const current =
+      Math.sin(state.elapsedSeconds * 0.82) * 0.38
+      + Math.sin(state.elapsedSeconds * 1.61 + 0.7) * 0.2;
+    const steering = this.getSteeringInput();
+    const targetRoll = clamp(current - steering * 0.58, -1, 1);
+    const response = 1 - Math.exp(-deltaSeconds * 2.7);
+    state.roll += (targetRoll - state.roll) * response;
+    state.stability = Math.round(clamp(100 - Math.abs(state.roll) * 120, 0, 100));
+
+    if (state.stability < 42) {
+      state.health = Math.max(0, state.health - (42 - state.stability) * 0.07 * deltaSeconds);
+    } else if (state.stability > 78) {
+      state.health = Math.min(100, state.health + 0.65 * deltaSeconds);
+    }
+
+    state.score += deltaSeconds * (8 + state.stability * 0.35);
+    state.level = Math.floor(state.elapsedSeconds / LEVEL_DURATION_SECONDS) + 1;
+    state.levelProgress = (state.elapsedSeconds % LEVEL_DURATION_SECONDS) / LEVEL_DURATION_SECONDS;
+
+    if (state.health === 0) {
+      state.paused = true;
+      state.finished = true;
+      this.clearKeys();
+    }
+
+    this.publishState();
   }
 
   render() {
@@ -71,6 +120,79 @@ export class Game {
 
   setReducedMotion(reducedMotion) {
     this.reducedMotion = reducedMotion;
+  }
+
+  startVoyage() {
+    this.voyage = this.createVoyageState();
+    this.voyage.active = true;
+    this.publishState();
+  }
+
+  pauseVoyage() {
+    if (!this.voyage.active || this.voyage.paused || this.voyage.finished) return;
+
+    this.voyage.paused = true;
+    this.clearKeys();
+    this.publishState();
+  }
+
+  resumeVoyage() {
+    if (!this.voyage.active || !this.voyage.paused || this.voyage.finished) return;
+
+    this.voyage.paused = false;
+    this.publishState();
+  }
+
+  endVoyage() {
+    this.voyage.active = false;
+    this.voyage.paused = false;
+    this.clearKeys();
+    this.publishState();
+  }
+
+  getState() {
+    return { ...this.voyage };
+  }
+
+  createVoyageState() {
+    return {
+      active: false,
+      paused: false,
+      finished: false,
+      elapsedSeconds: 0,
+      health: 100,
+      stability: 100,
+      roll: 0,
+      score: 0,
+      level: 1,
+      levelProgress: 0,
+    };
+  }
+
+  getSteeringInput() {
+    const left = this.keys.has("ArrowLeft") || this.keys.has("KeyA");
+    const right = this.keys.has("ArrowRight") || this.keys.has("KeyD");
+    return Number(right) - Number(left);
+  }
+
+  handleKeyDown(event) {
+    if (!this.voyage.active || this.voyage.paused || this.voyage.finished) return;
+    if (!["ArrowLeft", "ArrowRight", "KeyA", "KeyD"].includes(event.code)) return;
+
+    event.preventDefault();
+    this.keys.add(event.code);
+  }
+
+  handleKeyUp(event) {
+    this.keys.delete(event.code);
+  }
+
+  clearKeys() {
+    this.keys.clear();
+  }
+
+  publishState() {
+    this.onStateChange(this.getState());
   }
 
   drawLightRays(time) {
@@ -122,6 +244,7 @@ export class Game {
     const context = this.context;
     context.save();
     context.translate(655, 343);
+    context.rotate(this.voyage.active ? this.voyage.roll * 0.13 : 0);
     context.fillStyle = "#071922";
     context.strokeStyle = "#071922";
     context.lineWidth = 5;
